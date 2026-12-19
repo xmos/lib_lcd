@@ -116,9 +116,69 @@ current rotation.
 Performance
 -----------
 
-The driver writes at close to the SPI clock rate. On the XK-EVK-XU316 at 50 MHz, filling a
-320 x 240 ILI9341 takes 27 ms (37 frames per second). Many panels work at 50 MHz although their
-datasheets specify slower clocks; reduce ``spi_khz`` if the image is corrupted.
+Estimate how much of the frame period the pixel transfer alone will take::
+
+  payload time = width x height x bits per pixel / actual SPI clock in Hz
+
+This is a lower bound. It excludes window commands, gaps between SPI transfers, and any
+time the application spends preparing pixels.
+
+.. list-table:: Full-screen writes at a 50 MHz SPI clock
+   :header-rows: 1
+
+   * - Panel and format
+     - Calculated payload time
+     - Measured write time
+   * - 320 x 240 ILI9341, RGB565
+     - 24.6 ms
+     - 27 ms
+   * - 240 x 240 ST7789, RGB565
+     - 18.4 ms
+     - 19.5 ms
+   * - 240 x 240 ST7789, RGB444
+     - 13.8 ms
+     - 14.6 ms
+
+The ILI9341 measurement is a fill on the XK-EVK-XU316. The ST7789 measurements are writes
+from a frame buffer on the XK-EVK-XU316-AIV, with the caller and ``spi_master()`` on different
+tiles. Time the full write in the application with a timer, as ``app_lcd_spi_demo`` does for
+fills. Time successive updates separately to measure the application's frame rate.
+
+At 60 updates per second, a 240 x 240 RGB565 display needs 55.3 Mbit/s of pixel data, more
+than 50 MHz SPI can carry. On the ST7789, ``lcd_spi_write_rect_rgb444()`` cuts the payload by
+25% at the cost of colour precision. That reduces the same update to 41.5 Mbit/s. Other options
+are to write only the rectangles that changed or to update the panel less often. Each rectangle
+adds 11 command and address bytes; include that overhead when deciding whether to merge
+nearby rectangles. Switching pixel formats also sends a command, and ``lcd_spi_fill_rect()``
+always uses RGB565.
+
+SPI clock
+^^^^^^^^^
+
+Use the actual clock for the calculation. With ``lib_spi`` 4.0.0 and a 600 MHz system clock,
+a 60 MHz request gives 50 MHz; the next faster setting is 75 MHz. Verify the clock at SCK and
+check the controller's timing limits and the module's electrical limits before raising it.
+
+Frame buffers
+^^^^^^^^^^^^^
+
+A write returns after sending the pixels. Keep its buffer unchanged until then. To overlap
+drawing and writing, use two buffers and transfer ownership between the drawing and writing
+tasks when each buffer is ready or has been sent. A 240 x 240 frame uses 115,200 bytes in
+RGB565 or 86,400 bytes in RGB444. Budget both buffers against the tile that holds them.
+Writes are not synchronised to the panel's refresh; the driver does not use the tearing effect
+(TE) output.
+
+Bringing up a panel
+^^^^^^^^^^^^^^^^^^^
+
+Start with a conservative SPI clock within the module's specification and show the colour
+bars and orientation marker from ``app_lcd_spi_demo``. If the screen stays blank, check the
+backlight, D/C and reset wiring. ``lcd_spi_init()`` pulses reset when ``reset_mask`` is set.
+If reset is wired to a separate port, use a zero mask and perform the module's hardware reset
+sequence before calling ``lcd_spi_init()``. Check ``bgr`` for swapped red and blue,
+``invert`` for inverted colours, and ``x_offset`` and ``y_offset`` for a shifted image.
+Repeat the pattern at the intended clock before measuring full-screen writes.
 
 SPI driver API
 --------------

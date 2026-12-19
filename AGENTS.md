@@ -17,3 +17,8 @@ the access limitation and any material verification gaps.
 - The SPI driver uses `lib_spi` for all SPI transfers; do not add SPI
   output code to this library. It only moves pixels: drawing, fonts and
   frame buffers belong in applications or a higher-level library.
+- Read the [SPI Performance section](doc/rst/lib_lcd.rst#performance) before
+  changing the SPI transfer path or choosing a frame rate or pixel format.
+- Bring up new panels with `examples/app_lcd_spi_demo`. For performance
+  figures, state the board, panel, pixel format and actual SPI clock, and
+  distinguish measured write times from calculated payload times.
