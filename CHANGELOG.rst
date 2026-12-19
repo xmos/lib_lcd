@@ -1,6 +1,11 @@
 LCD library change log
 ======================
 
+UNRELEASED
+----------
+
+  * ADDED: Packed RGB444 rectangle writes for ST7789 SPI panels
+
 4.0.0
 -----
 
@@ -26,4 +31,3 @@ LCD library change log
 -----
 
   * Consolidated version, major rework from previous LCD components
-

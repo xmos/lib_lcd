@@ -101,6 +101,11 @@ and the control port to the driver functions::
 ``lcd_spi_write_rect()`` writes a rectangle of pixels from memory: RGB565 values, row by row,
 each most significant byte first.
 
+On the ST7789, ``lcd_spi_write_rect_rgb444()`` writes two pixels in three bytes
+(``R0:G0``, ``B0:R1``, ``G1:B1``). The rectangle must contain an even number of
+pixels. RGB565 writes and fills still accept RGB565; the driver switches the
+controller format between calls as needed.
+
 Rotation
 --------
 
@@ -125,6 +130,7 @@ SPI driver API
 .. doxygenfunction:: lcd_spi_set_rotation
 .. doxygenfunction:: lcd_spi_fill_rect
 .. doxygenfunction:: lcd_spi_write_rect
+.. doxygenfunction:: lcd_spi_write_rect_rgb444
 .. doxygenfunction:: lcd_spi_display_on
 .. doxygenfunction:: lcd_spi_width
 .. doxygenfunction:: lcd_spi_height

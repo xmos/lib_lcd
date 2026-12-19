@@ -11,9 +11,8 @@
  * A separate output port drives the panel's data/command (D/C) line and,
  * optionally, its reset line.
  *
- * Pixels are 16-bit RGB565, sent most significant byte first. The driver
- * only moves pixels to the panel: drawing, fonts and frame buffers belong
- * to the application or a higher-level library.
+ * The driver accepts RGB565 and, on ST7789, packed RGB444. Drawing, fonts
+ * and frame buffers belong to the application or a higher-level library.
  */
 
 #include <stdint.h>
@@ -66,6 +65,7 @@ typedef struct {
     unsigned x_start;       // Controller address of pixel (0, 0)
     unsigned y_start;
     unsigned ctrl;          // Value driven on the control port
+    uint8_t colmod;          // Current controller pixel format
 } lcd_spi_t;
 
 /** Convert 8-bit red, green and blue to RGB565. */
@@ -100,6 +100,18 @@ void lcd_spi_fill_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd
 void lcd_spi_write_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
                         unsigned x, unsigned y, unsigned w, unsigned h,
                         const uint8_t pixels[]);
+
+/** Write a packed RGB444 rectangle to an ST7789.
+ *
+ *  Each pair of pixels occupies three bytes: R0:G0, B0:R1, G1:B1,
+ *  with the first component in each byte's high nibble. Pixels are in
+ *  row order. The rectangle must fit the panel and contain an even number
+ *  of pixels. Other controllers and invalid dimensions are ignored.
+ *  The driver selects the pixel format automatically for each drawing call.
+ */
+void lcd_spi_write_rect_rgb444(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
+                               unsigned x, unsigned y, unsigned w, unsigned h,
+                               const uint8_t pixels[]);
 
 /** Turn the display output on or off. Its memory is kept. */
 void lcd_spi_display_on(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd, int enable);

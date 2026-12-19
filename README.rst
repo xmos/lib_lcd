@@ -30,6 +30,7 @@ SPI driver:
 
 * ILI9341 and ST7789 controllers, selected at run time
 * Rectangle fill and rectangle write of RGB565 pixels
+* Packed RGB444 rectangle writes on ST7789 panels
 * Four rotations, including panels smaller than the controller's memory (240 x 240 ST7789)
 * Shares the SPI bus with other devices through ``lib_spi``, for example a touch controller
 * 37 full-screen 320 x 240 frames per second at a 50 MHz SPI clock

@@ -35,6 +35,7 @@
 #define MADCTL_BGR      0x08
 
 #define COLMOD_RGB565   0x55
+#define COLMOD_RGB444   0x53    // Keep the RGB interface setting; select 12 bits for SPI.
 
 /* Both controllers have 240 x 320 pixels of memory */
 #define RAM_WIDTH       240
@@ -104,8 +105,16 @@ static void write_command1(client spi_master_if spi, out port p_ctrl, lcd_spi_t 
     write_command(spi, p_ctrl, lcd, cmd, params, 1);
 }
 
-/* Send bytes. lib_spi's transfer_array() takes a constant length, so send
- * the data in fixed-size pieces. len is even. */
+static void set_pixel_format(client spi_master_if spi, out port p_ctrl,
+                             lcd_spi_t &lcd, uint8_t colmod)
+{
+    if (lcd.colmod != colmod) {
+        write_command1(spi, p_ctrl, lcd, CMD_COLMOD, colmod);
+        lcd.colmod = colmod;
+    }
+}
+
+/* lib_spi's transfer_array() takes a constant length, so send fixed chunks. */
 #pragma unsafe arrays
 static void send_bytes(client spi_master_if spi, const uint8_t data[], unsigned len)
 {
@@ -118,6 +127,9 @@ static void send_bytes(client spi_master_if spi, const uint8_t data[], unsigned 
     }
     for (; i + 2 <= len; i += 2) {
         spi.transfer_array(&data[i], null, 2);
+    }
+    if (i < len) {
+        (void)spi.transfer8(data[i]);
     }
 }
 
@@ -224,6 +236,7 @@ void lcd_spi_init(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
     } else {
         init_ili9341(spi, p_ctrl, lcd);
     }
+    lcd.colmod = COLMOD_RGB565;
     write_command0(spi, p_ctrl, lcd, config.invert ? CMD_INVON : CMD_INVOFF);
     lcd_spi_set_rotation(spi, p_ctrl, lcd, rotation);
 
@@ -255,6 +268,7 @@ void lcd_spi_fill_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd
         pixels[2 * i + 1] = colour;
     }
 
+    set_pixel_format(spi, p_ctrl, lcd, COLMOD_RGB565);
     begin_window(spi, p_ctrl, lcd, x, y, w, h);
     unsigned left = w * h;
     while (left >= FILL_PIXELS) {
@@ -265,15 +279,35 @@ void lcd_spi_fill_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd
     end(spi);
 }
 
-void lcd_spi_write_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
-                        unsigned x, unsigned y, unsigned w, unsigned h,
-                        const uint8_t pixels[])
+static int valid_rectangle(const lcd_spi_t &lcd, unsigned x, unsigned y, unsigned w, unsigned h)
 {
-    if (w == 0 || h == 0 || x + w > lcd.width || y + h > lcd.height) {
+    return w && h && x < lcd.width && y < lcd.height &&
+           w <= lcd.width - x && h <= lcd.height - y;
+}
+
+void lcd_spi_write_rect(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
+                        unsigned x, unsigned y, unsigned w, unsigned h, const uint8_t pixels[])
+{
+    if (!valid_rectangle(lcd, x, y, w, h)) {
         return;
     }
+    set_pixel_format(spi, p_ctrl, lcd, COLMOD_RGB565);
     begin_window(spi, p_ctrl, lcd, x, y, w, h);
     send_bytes(spi, pixels, w * h * 2);
+    end(spi);
+}
+
+void lcd_spi_write_rect_rgb444(client spi_master_if spi, out port p_ctrl, lcd_spi_t &lcd,
+                               unsigned x, unsigned y, unsigned w, unsigned h,
+                               const uint8_t pixels[])
+{
+    if (lcd.config.controller != LCD_SPI_ST7789 || !valid_rectangle(lcd, x, y, w, h) ||
+        ((w * h) & 1)) {
+        return;
+    }
+    set_pixel_format(spi, p_ctrl, lcd, COLMOD_RGB444);
+    begin_window(spi, p_ctrl, lcd, x, y, w, h);
+    send_bytes(spi, pixels, (w * h / 2) * 3);
     end(spi);
 }
 
