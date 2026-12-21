@@ -1,87 +1,82 @@
-LCD Library
-===========
+:orphan:
 
-LCD Libary
------------
+####################
+lib_lcd: LCD drivers
+####################
 
-The XMOS LCD library allows you to interface to LCD screens via a
-parallel bus.
+:vendor: XMOS
+:version: 4.0.0
+:scope: General Use
+:description: Drivers for SPI LCD controllers (ILI9341, ST7789) and parallel RGB LCD panels
+:category: General Purpose
+:keywords: LCD, display, SPI, ILI9341, ST7789, RGB565
+:devices: xcore.ai, xcore-200
 
+*******
+Summary
+*******
+
+``lib_lcd`` drives LCD panels from an XCORE device. The SPI driver writes to panels with their
+own controller and frame memory, such as the ILI9341 and ST7789, over ``lib_spi``. The parallel
+driver refreshes panels without a frame memory over a 16-bit RGB bus with a pixel clock and sync
+signals. Both drivers only move pixels; drawing, fonts and frame buffers belong to the
+application or a higher-level library.
+
+********
 Features
-........
+********
 
-.. sidebysidelist::
+SPI driver:
 
-   * Standard component to support different types LCD displays with RGB 565
-   * Resolution of up to 800 * 480 pixels
-   * Up to 62.5 MHz pixel clock
-   * Hsync/Vsync and/or Data_Enable signal interfaces supported
-   * Configurable porch timings
+* ILI9341 and ST7789 controllers, selected at run time
+* Rectangle fill and rectangle write of RGB565 pixels
+* Packed RGB444 rectangle writes on ST7789 panels
+* Four rotations, including panels smaller than the controller's memory (240 x 240 ST7789)
+* Reads raw XPT2046 touch data over a shared or separate ``lib_spi`` bus
+* 37 full-screen 320 x 240 frames per second at a 50 MHz SPI clock
 
-Components
-...........
+Parallel RGB driver:
 
- * LCD server
- * LCD server with synchronization
- 
- 
-Resource Usage
-..............
+* RGB565 panels up to 800 x 480 pixels, with a pixel clock of up to 62.5 MHz
+* HSYNC/VSYNC and/or data enable (DE) interfaces, with configurable porch timings
+* Frame timing adjustment, to synchronise to an external source
 
-.. resusage::
-  :widths: 6 1 4 1 1 1
+************
+Known issues
+************
 
-  * - configuration: LCD server, 16 bit data, sync mode: DE
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out port lcd_data_enabled=XS1_PORT_1L;;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd;
-    - fn: lcd_server(c_lcd,lcd_rgb,lcd_clk,lcd_data_enabled,null,null,lcd_cb,480,272,5,40,0,8,8,0,data16_port16,2);
-    - pins: 18
-    - ports: 2 (1-bit), 1 (16-bit)
+* The SPI LCD driver does not read from the display controller.
+* The parallel driver's examples, ``AN00168_lcd_demo`` and ``lcd_demo``, are for the retired
+  sliceKIT and keep their legacy Makefile builds. Its simulator tests in ``tests`` and
+  ``manual_tests`` use the retired ``xmostest`` framework and are not run.
 
-  * - configuration: LCD server, 16 bit data, sync mode: h_sync, v_sync
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out buffered port:32   lcd_h_sync=XS1_PORT_1J;out port lcd_v_sync=XS1_PORT_1K;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd;
-    - fn: lcd_server(c_lcd,lcd_rgb,lcd_clk,null,lcd_h_sync,lcd_v_sync,lcd_cb,480,272,5,40,1,8,8,1,data16_port16,2);
-    - pins: 19
-    - ports: 3 (1-bit), 1 (16-bit)
+****************
+Development repo
+****************
 
-  * - configuration: LCD server, 16 bit data, sync mode: h_sync, v_sync, DE
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out port lcd_data_enabled=XS1_PORT_1L;out buffered port:32   lcd_h_sync=XS1_PORT_1J;out port lcd_v_sync=XS1_PORT_1K;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd;
-    - fn: lcd_server(c_lcd,lcd_rgb,lcd_clk,lcd_data_enabled,lcd_h_sync,lcd_v_sync,lcd_cb,480,272,5,40,1,8,8,1,data16_port16,2);
-    - pins: 20
-    - ports: 4 (1-bit), 1 (16-bit)
+* `lib_lcd <https://www.github.com/xmos/lib_lcd>`_
 
-  * - configuration: LCD server with synchronization, 16 bit data, sync mode: DE
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out port lcd_data_enabled=XS1_PORT_1L;;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd;streaming chan c_sync;
-    - fn: lcd_server_sync(c_lcd, c_sync,lcd_rgb,lcd_clk,lcd_data_enabled,null,null,lcd_cb,480,272,5,40,0,8,8,0,data16_port16,2);
-    - pins: 18
-    - ports: 2 (1-bit), 1 (16-bit)
+**************
+Required tools
+**************
 
-  * - configuration: LCD server with synchronization, 16 bit data, sync mode: h_sync, v_sync
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out buffered port:32   lcd_h_sync=XS1_PORT_1J;out port lcd_v_sync=XS1_PORT_1K;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd;streaming chan c_sync;
-    - fn: lcd_server_sync(c_lcd,c_sync,lcd_rgb,lcd_clk,null,lcd_h_sync,lcd_v_sync,lcd_cb,480,272,5,40,1,8,8,1,data16_port16,2);
-    - pins: 19
-    - ports: 3 (1-bit), 1 (16-bit)
+* XMOS XTC Tools: 15.3.1
 
-  * - configuration: LCD server with synchronization, 16 bit data, sync mode: h_sync, v_sync, DE
-    - globals: out buffered port:32 lcd_rgb = XS1_PORT_16B;out port lcd_clk=XS1_PORT_1I;out port lcd_data_enabled=XS1_PORT_1L;out buffered port:32   lcd_h_sync=XS1_PORT_1J;out port lcd_v_sync=XS1_PORT_1K;clock lcd_cb=XS1_CLKBLK_1;
-    - locals:  streaming chan c_lcd; streaming chan c_sync;
-    - fn: lcd_server_sync(c_lcd,c_sync,lcd_rgb,lcd_clk,lcd_data_enabled,lcd_h_sync,lcd_v_sync,lcd_cb,480,272,5,40,1,8,8,1,data16_port16,2);
-    - pins: 20
-    - ports: 4 (1-bit), 1 (16-bit)
+*********************************
+Required libraries (dependencies)
+*********************************
 
-Software version and dependencies
-.................................
+* `lib_spi <https://www.github.com/xmos/lib_spi>`_
 
-.. libdeps::
-
+*************************
 Related application notes
-.........................
+*************************
 
-The following application notes use this library:
+* AN00168: Using the XMOS LCD library (parallel RGB driver; legacy sliceKIT hardware)
 
-  * AN00168 - Using the LCD library
+*******
+Support
+*******
 
+This package is supported by XMOS Ltd. Issues can be raised against the software at
+www.xmos.com/support
