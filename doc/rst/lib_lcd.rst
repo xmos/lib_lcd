@@ -6,7 +6,7 @@ lib_lcd: LCD drivers
 Introduction
 ************
 
-``lib_lcd`` drives LCD panels from an XCORE device. It has two drivers:
+``lib_lcd`` drives LCD panels from an XCORE device. It has two display drivers:
 
 * An **SPI driver** for panels with their own controller and frame memory, such as the ILI9341
   and ST7789. The xcore only sends pixels when the image changes. The driver uses ``lib_spi``,
@@ -194,6 +194,80 @@ SPI driver API
 .. doxygenfunction:: lcd_spi_display_on
 .. doxygenfunction:: lcd_spi_width
 .. doxygenfunction:: lcd_spi_height
+
+*******************
+XPT2046 touch input
+*******************
+
+``lcd_touch_read_raw()`` reads the X, Y, Z1 and Z2 channels of an
+`XPT2046 resistive touch controller <https://www.waveshare.com/w/upload/9/98/XPT2046-EN.pdf>`_.
+It uses SPI mode 0 and returns raw 12-bit values.
+The application can use Z1 and Z2 to estimate contact pressure. The application
+also calibrates and maps X and Y to the current display rotation.
+
+Pass a ``spi_master()`` client and the device index of the touch controller.
+For a shared bus, use one SPI master with separate chip selects for the LCD and
+touch controller. Connect touch ``T_DO`` to the master's MISO port and leave
+the LCD's ``SDO`` disconnected. If the touch controller has its own SPI lines,
+pass a client of a second ``spi_master()`` with its own ports and chip select.
+
+``T_IRQ`` goes low on contact when the controller is idle. Read it between
+SPI transactions. The library leaves the controller in pen-detect mode after
+each read. The application can also read without a connection to ``T_IRQ``
+and use the pressure channels to detect contact.
+
+Optional configuration
+======================
+
+To change the default 1000 kHz touch SPI clock, define ``LCD_TOUCH_SPI_KHZ``
+in an application ``lcd_conf.h`` file. The supported setting is 100 to 2000 kHz.
+Add the file to an application include directory (``APP_INCLUDES`` in XCommon
+CMake). Legacy Make detects it in the application source tree. Applications
+that omit the file use the default.
+
+Shared SPI example
+==================
+
+``examples/app_lcd_touch_demo`` uses the ILI9341 LCD wiring from
+``app_lcd_spi_demo``. Make these additional connections on the XK-EVK-XU316:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Touch signal
+     - Header pin
+     - Tile 1 signal and port
+   * - ``T_CLK``
+     - J10 pin 2 (split from LCD SCK)
+     - X1D36, 1M
+   * - ``T_DIN``
+     - J10 pin 15 (split from LCD SDI)
+     - X1D38, 1O
+   * - ``T_CS``
+     - J10 pin 5
+     - X1D03, 4A bit 1
+   * - ``T_DO``
+     - J16 pin 2
+     - X1D39, 1P
+   * - ``T_IRQ``
+     - J11 pin 3
+     - X1D14, 4C bit 0
+
+Keep the splitter branches short. If the LCD shows incorrect colours or pixels,
+try 25000 kHz for ``LCD_TOUCH_DEMO_LCD_KHZ`` in the example's ``lcd_conf.h``.
+With the XMOS tools environment active, build and run from the repository root::
+
+   cmake -G "Unix Makefiles" -S examples -B build
+   xmake -C build app_lcd_touch_demo
+   xrun --xscope examples/app_lcd_touch_demo/bin/app_lcd_touch_demo.xe
+
+The display alternates between red and blue. The example reports IRQ changes
+and prints position and pressure readings while the screen is pressed. Check
+that the positions change as you drag across the screen and that the display
+continues to draw correctly.
+
+.. doxygenstruct:: lcd_touch_raw_t
+.. doxygenfunction:: lcd_touch_read_raw
 
 ***********************
 Parallel RGB LCD driver

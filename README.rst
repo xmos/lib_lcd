@@ -32,7 +32,7 @@ SPI driver:
 * Rectangle fill and rectangle write of RGB565 pixels
 * Packed RGB444 rectangle writes on ST7789 panels
 * Four rotations, including panels smaller than the controller's memory (240 x 240 ST7789)
-* Shares the SPI bus with other devices through ``lib_spi``, for example a touch controller
+* Reads raw XPT2046 touch data over a shared or separate ``lib_spi`` bus
 * 37 full-screen 320 x 240 frames per second at a 50 MHz SPI clock
 
 Parallel RGB driver:
@@ -45,7 +45,7 @@ Parallel RGB driver:
 Known issues
 ************
 
-* The SPI driver does not read from the panel (MISO is not used).
+* The SPI LCD driver does not read from the display controller.
 * The parallel driver's examples, ``AN00168_lcd_demo`` and ``lcd_demo``, are for the retired
   sliceKIT and keep their legacy Makefile builds. Its simulator tests in ``tests`` and
   ``manual_tests`` use the retired ``xmostest`` framework and are not run.
